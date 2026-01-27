@@ -8,7 +8,8 @@ plugins {
 android {
     namespace = "com.example.flutter_ai"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    // 使用已安装的 NDK 版本，避免下载新的
+    ndkVersion = "23.1.7779620"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
