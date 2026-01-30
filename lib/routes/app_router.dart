@@ -1,0 +1,21 @@
+import 'package:go_router/go_router.dart';
+import 'package:flutter_ai/screens/home_screen.dart';
+import 'package:flutter_ai/screens/constraints_screen.dart';
+import 'package:flutter_ai/screens/interview_screen.dart';
+
+final GoRouter appRouter = GoRouter(
+  routes: [
+    GoRoute(
+      path: '/',
+      builder: (context, state) => const HomeScreen(),
+    ),
+    GoRoute(
+      path: '/constraints',
+      builder: (context, state) => const ConstraintsScreen(),
+    ),
+    GoRoute(
+      path: '/interview',
+      builder: (context, state) => const InterviewScreen(),
+    ),
+  ],
+);
