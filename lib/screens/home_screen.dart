@@ -32,6 +32,15 @@ class HomeScreen extends StatelessWidget {
               ),
               child: const Text('面试题演示'),
             ),
+            const SizedBox(height: 30),
+            ElevatedButton(
+              onPressed: () => context.push('/video-extractor'),
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 20),
+                textStyle: const TextStyle(fontSize: 18),
+              ),
+              child: const Text('无水印视频提取'),
+            ),
           ],
         ),
       ),

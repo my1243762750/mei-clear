@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_ai/screens/home_screen.dart';
 import 'package:flutter_ai/screens/constraints_screen.dart';
 import 'package:flutter_ai/screens/interview_screen.dart';
+import 'package:flutter_ai/screens/video_extractor_screen.dart';
 
 final GoRouter appRouter = GoRouter(
   routes: [
@@ -16,6 +17,10 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/interview',
       builder: (context, state) => const InterviewScreen(),
+    ),
+    GoRoute(
+      path: '/video-extractor',
+      builder: (context, state) => const VideoExtractorScreen(),
     ),
   ],
 );
