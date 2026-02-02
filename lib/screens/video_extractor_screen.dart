@@ -5,6 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'package:android_intent_plus/android_intent.dart';
+import 'package:android_intent_plus/flag.dart';
 import 'package:flutter_ai/utils/video_utils.dart';
 
 class VideoExtractorScreen extends StatefulWidget {
@@ -107,22 +110,36 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
       );
 
       if (response.statusCode == 200) {
-        final file = File(savePath);
-        await file.writeAsBytes(response.bodyBytes);
-        
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('下载成功！保存在: $savePath')),
-        );
-        
-        // 可选：通知相册刷新 (Android)
-        if (Platform.isAndroid) {
-          try {
-             // 这一步通常需要 media_scanner 插件，或者让用户去文件管理器的"下载"里找
-          } catch(e) {}
+          final file = File(savePath);
+          await file.writeAsBytes(response.bodyBytes);
+          
+          // ✅ 下载成功后，显示提示并提供跳转按钮
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('下载成功！保存在: $savePath'),
+                duration: const Duration(seconds: 5), // 显示久一点
+                action: SnackBarAction(
+                  label: '📂 打开文件夹', // 👈 按钮文字改了
+                  textColor: Colors.yellow,
+                  onPressed: () {
+                    // 🚀 点击后执行跳转
+                    _openDownloadFolder();
+                  },
+                ),
+              ),
+            );
+          }
+          
+          // 可选：通知相册刷新 (Android)
+          if (Platform.isAndroid) {
+            try {
+               // 这一步通常需要 media_scanner 插件，或者让用户去文件管理器的"下载"里找
+            } catch(e) {}
+          }
+        } else {
+          throw Exception('下载失败 HTTP ${response.statusCode}');
         }
-      } else {
-        throw Exception('下载失败 HTTP ${response.statusCode}');
-      }
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('下载出错：$e')),
@@ -148,6 +165,32 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
       return status.isGranted;
     }
     return true;
+  }
+
+  // ✨ 新增：打开系统下载文件夹的方法
+  Future<void> _openDownloadFolder() async {
+    if (Platform.isAndroid) {
+      try {
+        // 发送专门的 Intent：打开系统"下载"应用
+        const intent = AndroidIntent(
+          action: 'android.intent.action.VIEW_DOWNLOADS',
+          flags: <int>[Flag.FLAG_ACTIVITY_NEW_TASK], // 必须加上这个 Flag
+        );
+        await intent.launch();
+      } catch (e) {
+        // 如果有些魔改安卓系统没有"下载"APP，这是兜底提示
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('无法直接打开文件夹，请手动前往文件管理器的 Download 目录')),
+          );
+        }
+      }
+    } else {
+      // iOS 没办法直接打开"文件"App的特定目录，通常只能提示
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('iOS 请手动打开"文件" App 查看')),
+      );
+    }
   }
 
   @override
