@@ -60,37 +60,59 @@ class VideoUtils {
             try {
               final result = await controller.evaluateJavascript(source: r'''
                 (function() {
+                    // 🔍 增加一个“验毒”函数：确保提取到的是视频，而不是 CSS/JS/HTML
+                    function isVideoUrl(url) {
+                        if (!url) return false;
+                        if (!url.startsWith('http')) return false;
+                        // 排除 CSS, JS, HTML 等非视频资源
+                        if (url.includes('.css') || url.includes('.js') || url.includes('.html')) return false;
+                        // 必须包含视频特征 (虽然 play_addr 不一定有 .mp4 后缀，但通常不会长得像静态资源)
+                        return true;
+                    }
+
                     // 1. 尝试从 __playinfo__
                     try {
-                      if (window.__playinfo__ && window.__playinfo__.video && window.__playinfo__.video.play_addr) {
-                          return window.__playinfo__.video.play_addr.url_list[0];
+                      if (window.__playinfo__?.video?.play_addr?.url_list?.[0]) {
+                          var url = window.__playinfo__.video.play_addr.url_list[0];
+                          if (isVideoUrl(url)) return url;
                       }
                     } catch(e) {}
                     
                     // 2. 尝试从 _playinfo_
                     try {
-                      if (window._playinfo_ && window._playinfo_.video && window._playinfo_.video.play_addr) {
-                          return window._playinfo_.video.play_addr.url_list[0];
+                      if (window._playinfo_?.video?.play_addr?.url_list?.[0]) {
+                          var url = window._playinfo_.video.play_addr.url_list[0];
+                          if (isVideoUrl(url)) return url;
                       }
                     } catch(e) {}
                     
-                    // 3. 尝试从 RENDER_DATA
+                    // 3. 尝试从 RENDER_DATA (修复了这里)
                     try {
                       var renderData = document.getElementById('RENDER_DATA');
                       if(renderData) {
                           var json = JSON.parse(decodeURIComponent(renderData.innerText));
-                          // 路径可能很深，这里尝试找 video 相关 key
                           var str = JSON.stringify(json);
-                          var match = str.match(/"play_addr".*?"url_list":\["(.*?)"/);
-                          if(match && match[1]) return match[1];
+                          
+                          // 🔴 修复核心：使用正则循环匹配，而不是只匹配第一个
+                          // 因为第一个可能是 CSS，我们需要往后找，直到找到真的视频
+                          var regex = /"play_addr".*?"url_list":\["(.*?)"/g;
+                          var match;
+                          while ((match = regex.exec(str)) !== null) {
+                              var potentialUrl = match[1];
+                              // 只有通过了验毒测试，才返回
+                              if (isVideoUrl(potentialUrl)) {
+                                  return potentialUrl;
+                              }
+                          }
                       }
                     } catch(e) {}
                     
-                    // 4. 兜底：DOM 查找
+                    // 4. 兜底：DOM 查找 (也加上了验毒)
                     var videos = document.querySelectorAll('video');
                     for (var k = 0; k < videos.length; k++) {
                         var src = videos[k].src;
-                        if (src && src.startsWith('http') && !src.includes('blob:')) {
+                        // 排除 blob 且必须通过验毒
+                        if (isVideoUrl(src) && !src.includes('blob:')) {
                             return src;
                         }
                     }
