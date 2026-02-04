@@ -41,6 +41,15 @@ class HomeScreen extends StatelessWidget {
               ),
               child: const Text('无水印视频提取'),
             ),
+            const SizedBox(height: 30),
+            ElevatedButton(
+              onPressed: () => context.push('/swipe-to-delete'),
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 20),
+                textStyle: const TextStyle(fontSize: 18),
+              ),
+              child: const Text('左滑删除示例'),
+            ),
           ],
         ),
       ),

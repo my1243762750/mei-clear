@@ -3,6 +3,7 @@ import 'package:flutter_ai/screens/home_screen.dart';
 import 'package:flutter_ai/screens/constraints_screen.dart';
 import 'package:flutter_ai/screens/interview_screen.dart';
 import 'package:flutter_ai/screens/video_extractor_screen.dart';
+import 'package:flutter_ai/pages/swipe_to_delete_example.dart';
 
 final GoRouter appRouter = GoRouter(
   routes: [
@@ -21,6 +22,10 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/video-extractor',
       builder: (context, state) => const VideoExtractorScreen(),
+    ),
+    GoRoute(
+      path: '/swipe-to-delete',
+      builder: (context, state) => const SwipeToDeleteExample(),
     ),
   ],
 );
