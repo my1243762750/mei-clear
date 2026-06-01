@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
-import 'package:permission_handler/permission_handler.dart';
-import 'package:flutter_inappwebview/flutter_inappwebview.dart';
-import 'package:android_intent_plus/android_intent.dart';
-import 'package:android_intent_plus/flag.dart';
-import 'package:flutter_ai/utils/video_utils.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:clear_video/utils/video_utils.dart';
+import 'privacy_policy_screen.dart';
+
+enum VidStatus { idle, extracting, extracted, downloading, downloaded, failed }
 
 class VideoExtractorScreen extends StatefulWidget {
   const VideoExtractorScreen({super.key});
@@ -19,89 +19,57 @@ class VideoExtractorScreen extends StatefulWidget {
 
 class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
   final TextEditingController _inputController = TextEditingController();
+  final FocusNode _inputFocus = FocusNode();
   String? _resultUrl;
-  bool _isLoading = false;
-  bool _isDownloading = false;
-  double _downloadProgress = 0.0;
+  String? _downloadedFilePath;
+  VidStatus _status = VidStatus.idle;
   String? _errorMessage;
+  final List<Map<String, String>> _history = [];
 
-  Future<void> _extractVideo() async {
+  Future<void> _extractAndDownload() async {
+    final input = _inputController.text.trim();
+    if (input.isEmpty) {
+      setState(() => _errorMessage = '请输入视频链接');
+      return;
+    }
+
     setState(() {
-      _isLoading = true;
+      _status = VidStatus.extracting;
       _resultUrl = null;
       _errorMessage = null;
+      _downloadedFilePath = null;
     });
 
     try {
-      final input = _inputController.text.trim();
-      if (input.isEmpty) {
+      final url = await VideoUtils.getWatermarkFreeVideoUrl(input);
+      if (url == null) {
         setState(() {
-          _errorMessage = '请输入视频链接';
-          _isLoading = false;
+          _errorMessage = '提取失败，请检查链接是否有效';
+          _status = VidStatus.failed;
         });
         return;
       }
 
-      final result = await VideoUtils.getWatermarkFreeVideoUrl(input);
-      if (result != null) {
-        setState(() {
-          _resultUrl = result;
-          _isLoading = false;
-        });
-      } else {
-        setState(() {
-          _errorMessage = '提取失败，请检查链接是否有效';
-          _isLoading = false;
-        });
-      }
+      setState(() {
+        _resultUrl = url;
+        _status = VidStatus.extracted;
+        _history.insert(0, {'url': url, 'time': _formatTime(DateTime.now())});
+        if (_history.length > 20) _history.removeLast();
+      });
+
+      await _downloadVideo(url);
     } catch (e) {
       setState(() {
-        _errorMessage = '提取过程中出现错误';
-        _isLoading = false;
+        _errorMessage = '提取过程中出现错误：$e';
+        _status = VidStatus.failed;
       });
     }
   }
 
   Future<void> _downloadVideo(String videoUrl) async {
-    setState(() {
-      _isDownloading = true;
-      _downloadProgress = 0.0;
-    });
+    setState(() => _status = VidStatus.downloading);
 
     try {
-      // 1. 检查并申请权限 (Android 必须)
-      bool hasPermission = await _checkPermission();
-      if (!hasPermission) {
-        throw Exception('未获得存储权限，无法下载');
-      }
-
-      // 2. 获取正确的存储路径
-      String savePath;
-      final fileName = 'Douyin_${DateTime.now().millisecondsSinceEpoch}.mp4';
-
-      if (Platform.isAndroid) {
-        // Android: 保存到公共 Download 目录: /storage/emulated/0/Download
-        savePath = '/storage/emulated/0/Download/$fileName';
-      } else {
-        // iOS: 保存到文档目录
-        final directory = await getApplicationDocumentsDirectory();
-        savePath = '${directory.path}/$fileName';
-      }
-
-      // 3. 确保目录存在 (针对 Android 可能会有不同挂载点的情况)
-      // 如果硬编码路径失败，尝试回退方案
-      try {
-        final file = File(savePath);
-        if (!await file.parent.exists()) {
-           // 如果 /storage/emulated/0/Download 不存在，回退到应用私有目录
-           final directory = await getExternalStorageDirectory();
-           savePath = '${directory!.path}/$fileName';
-        }
-      } catch (e) {
-         // 忽略检查异常，让 http 去尝试写入
-      }
-
-      // 4. 发送下载请求
       final response = await http.get(
         Uri.parse(videoUrl),
         headers: {
@@ -109,212 +77,472 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
         },
       );
 
-      if (response.statusCode == 200) {
-          final file = File(savePath);
-          await file.writeAsBytes(response.bodyBytes);
-          
-          // ✅ 下载成功后，显示提示并提供跳转按钮
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('下载成功！保存在: $savePath'),
-                duration: const Duration(seconds: 5), // 显示久一点
-                action: SnackBarAction(
-                  label: '📂 打开文件夹', // 👈 按钮文字改了
-                  textColor: Colors.yellow,
-                  onPressed: () {
-                    // 🚀 点击后执行跳转
-                    _openDownloadFolder();
-                  },
-                ),
-              ),
-            );
-          }
-          
-          // 可选：通知相册刷新 (Android)
-          if (Platform.isAndroid) {
-            try {
-               // 这一步通常需要 media_scanner 插件，或者让用户去文件管理器的"下载"里找
-            } catch(e) {}
-          }
-        } else {
-          throw Exception('下载失败 HTTP ${response.statusCode}');
-        }
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('下载出错：$e')),
-      );
-    } finally {
+      if (response.statusCode != 200) {
+        throw HttpException('下载失败 HTTP ${response.statusCode}');
+      }
+
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/video_${DateTime.now().millisecondsSinceEpoch}.mp4');
+      await file.writeAsBytes(response.bodyBytes);
+
       setState(() {
-        _isDownloading = false;
+        _downloadedFilePath = file.path;
+        _status = VidStatus.downloaded;
+      });
+    } catch (e) {
+      setState(() {
+        _errorMessage = '下载出错：$e';
+        _status = VidStatus.failed;
       });
     }
   }
 
-  // 新增：权限检查函数
-  Future<bool> _checkPermission() async {
-    if (Platform.isAndroid) {
-      // Android 11+ (API 30+) 不需要 WRITE_EXTERNAL_STORAGE 也能写入公共 Download 目录
-      // 但为了兼容旧版本，还是走一遍流程
-      
-      // 检查存储权限
-      var status = await Permission.storage.status;
-      if (!status.isGranted) {
-        status = await Permission.storage.request();
-      }
-      return status.isGranted;
-    }
-    return true;
+  Future<void> _shareVideo() async {
+    if (_downloadedFilePath == null) return;
+    await Share.shareXFiles(
+      [XFile(_downloadedFilePath!)],
+      text: '清影 - 无水印视频分享',
+    );
   }
 
-  // ✨ 新增：打开系统下载文件夹的方法
-  Future<void> _openDownloadFolder() async {
-    if (Platform.isAndroid) {
-      try {
-        // 发送专门的 Intent：打开系统"下载"应用
-        const intent = AndroidIntent(
-          action: 'android.intent.action.VIEW_DOWNLOADS',
-          flags: <int>[Flag.FLAG_ACTIVITY_NEW_TASK], // 必须加上这个 Flag
-        );
-        await intent.launch();
-      } catch (e) {
-        // 如果有些魔改安卓系统没有"下载"APP，这是兜底提示
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('无法直接打开文件夹，请手动前往文件管理器的 Download 目录')),
-          );
-        }
-      }
-    } else {
-      // iOS 没办法直接打开"文件"App的特定目录，通常只能提示
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('iOS 请手动打开"文件" App 查看')),
-      );
+  void _copyLink() {
+    if (_resultUrl == null) return;
+    Clipboard.setData(ClipboardData(text: _resultUrl!));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('链接已复制'), duration: Duration(seconds: 1)),
+    );
+  }
+
+  void _pasteFromClipboard() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    if (data?.text != null) {
+      _inputController.text = data!.text!;
+      _extractAndDownload();
     }
+  }
+
+  String _formatTime(DateTime dt) {
+    return '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  void dispose() {
+    _inputController.dispose();
+    _inputFocus.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: const Text('无水印视频提取'),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
+      body: SafeArea(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              '请输入视频链接（支持抖音等平台）',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _inputController,
-              decoration: InputDecoration(
-                border: const OutlineInputBorder(),
-                hintText: '例如：https://v.douyin.com/xxxxxx/',
-                errorText: _errorMessage,
-                suffixIcon: _inputController.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          setState(() {
-                            _inputController.clear();
-                            _errorMessage = null;
-                          });
-                        },
-                      )
-                    : null,
-              ),
-              maxLines: 3,
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: _isLoading ? null : _extractVideo,
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                textStyle: const TextStyle(fontSize: 16),
-              ),
-              child: _isLoading
-                  ? const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        CircularProgressIndicator(color: Colors.white),
-                        SizedBox(width: 10),
-                        Text('提取中...'),
-                      ],
-                    )
-                  : const Text('提取无水印视频'),
-            ),
-            const SizedBox(height: 30),
-            if (_resultUrl != null)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text(
-                    '无水印视频链接：',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-                  ),
-                  const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: Colors.grey),
-                      borderRadius: BorderRadius.circular(8),
-                      color: Colors.grey[50],
-                    ),
-                    child: Text(
-                      _resultUrl!,
-                      style: const TextStyle(fontSize: 14),
-                      textAlign: TextAlign.justify,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton(
-                          onPressed: () {
-                            // 复制到剪贴板
-                            Clipboard.setData(ClipboardData(text: _resultUrl!));
-                            // 显示成功提示
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('链接已复制到剪贴板')),
-                            );
-                          },
-                          child: const Text('复制链接'),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: ElevatedButton(
-                          onPressed: _isDownloading ? null : () => _downloadVideo(_resultUrl!),
-                          child: _isDownloading
-                              ? const Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    CircularProgressIndicator(color: Colors.white),
-                                    SizedBox(width: 10),
-                                    Text('下载中...'),
-                                  ],
-                                )
-                              : const Text('下载视频'),
-                        ),
-                      ),
+            _buildHeader(theme, cs),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 8),
+                    _buildInputCard(theme, cs),
+                    const SizedBox(height: 16),
+                    _buildExtractButton(theme, cs),
+                    if (_errorMessage != null && _status == VidStatus.failed) ...[
+                      const SizedBox(height: 12),
+                      Text(_errorMessage!, style: TextStyle(color: cs.error, fontSize: 14), textAlign: TextAlign.center),
                     ],
-                  ),
-                  if (_isDownloading)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 10),
-                      child: LinearProgressIndicator(value: _downloadProgress),
-                    ),
-                ],
+                    if (_status != VidStatus.idle) ...[
+                      const SizedBox(height: 24),
+                      _buildStatusCard(theme, cs),
+                    ],
+                    if (_history.isNotEmpty) ...[
+                      const SizedBox(height: 32),
+                      _buildHistory(theme, cs),
+                    ],
+                  ],
+                ),
               ),
+            ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildHeader(ThemeData theme, ColorScheme cs) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [cs.primary, cs.primary.withValues(alpha: 0.8)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: const BorderRadius.only(
+          bottomLeft: Radius.circular(28),
+          bottomRight: Radius.circular(28),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('清影', style: theme.textTheme.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 4),
+                Text('短视频无水印提取', style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 15)),
+              ],
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.privacy_tip_outlined, color: Colors.white),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen())),
+            tooltip: '隐私政策',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInputCard(ThemeData theme, ColorScheme cs) {
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: cs.outlineVariant)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.link, size: 20, color: cs.primary),
+                const SizedBox(width: 8),
+                Text('粘贴视频链接', style: theme.textTheme.titleSmall?.copyWith(color: cs.onSurface)),
+                const Spacer(),
+                Text('支持抖音等平台', style: theme.textTheme.labelSmall?.copyWith(color: cs.outline)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _inputController,
+              focusNode: _inputFocus,
+              decoration: InputDecoration(
+                hintText: 'https://v.douyin.com/xxxxxx/',
+                hintStyle: TextStyle(color: cs.outline, fontSize: 14),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                filled: true,
+                fillColor: cs.surfaceContainerHighest.withValues(alpha: 0.5),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                suffixIcon: _inputController.text.isNotEmpty
+                    ? IconButton(icon: const Icon(Icons.clear, size: 20), onPressed: () => _inputController.clear())
+                    : null,
+              ),
+              maxLines: 2,
+              minLines: 1,
+              textInputAction: TextInputAction.go,
+              onSubmitted: (_) => _extractAndDownload(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildExtractButton(ThemeData theme, ColorScheme cs) {
+    final isWorking = _status == VidStatus.extracting || _status == VidStatus.downloading;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 52,
+          child: ElevatedButton(
+            onPressed: isWorking ? null : _extractAndDownload,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: cs.primary,
+              foregroundColor: cs.onPrimary,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              elevation: 0,
+            ),
+            child: isWorking
+                ? Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        height: 22,
+                        width: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2.5, color: cs.onPrimary),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(_status == VidStatus.extracting ? '解析中...' : '下载中...', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                    ],
+                  )
+                : const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.download_rounded, size: 22),
+                      SizedBox(width: 8),
+                      Text('提取无水印视频', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+          ),
+        ),
+        if (!_inputController.text.contains('http'))
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: SizedBox(
+              height: 44,
+              child: OutlinedButton.icon(
+                onPressed: _pasteFromClipboard,
+                icon: const Icon(Icons.content_paste, size: 18),
+                label: const Text('从剪贴板粘贴并提取'),
+                style: OutlinedButton.styleFrom(
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  side: BorderSide(color: cs.outlineVariant),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildStatusCard(ThemeData theme, ColorScheme cs) {
+    switch (_status) {
+      case VidStatus.extracting:
+        return _buildStatusProgress('正在解析视频链接...', '请稍候', cs);
+      case VidStatus.extracted:
+        return _buildExtractedCard(theme, cs);
+      case VidStatus.downloading:
+        return _buildStatusProgress('正在下载无水印视频...', '请勿退出', cs);
+      case VidStatus.downloaded:
+        return _buildDownloadedCard(theme, cs);
+      case VidStatus.failed:
+        return _buildFailedCard(theme, cs);
+      default:
+        return const SizedBox.shrink();
+    }
+  }
+
+  Widget _buildStatusProgress(String title, String subtitle, ColorScheme cs) {
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          children: [
+            SizedBox(
+              height: 36,
+              width: 36,
+              child: CircularProgressIndicator(strokeWidth: 3, color: cs.primary),
+            ),
+            const SizedBox(height: 16),
+            Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+            const SizedBox(height: 4),
+            Text(subtitle, style: TextStyle(fontSize: 13, color: cs.outline)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildExtractedCard(ThemeData theme, ColorScheme cs) {
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: Colors.orange.withValues(alpha: 0.4))),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.check_circle, color: Colors.orange[700], size: 20),
+                const SizedBox(width: 8),
+                Text('解析成功，正在下载...', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.orange[800], fontSize: 15)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: cs.surfaceContainerHighest.withValues(alpha: 0.3),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: SelectableText(_resultUrl ?? '', style: const TextStyle(fontSize: 13, height: 1.4)),
+            ),
+            const SizedBox(height: 12),
+            LinearProgressIndicator(color: cs.primary, backgroundColor: cs.surfaceContainerHighest),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDownloadedCard(ThemeData theme, ColorScheme cs) {
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: Colors.green.withValues(alpha: 0.4))),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.check_circle, color: Colors.green[700], size: 20),
+                const SizedBox(width: 8),
+                Text('下载完成', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.green[700], fontSize: 15)),
+              ],
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              height: 52,
+              child: ElevatedButton.icon(
+                onPressed: _shareVideo,
+                icon: const Icon(Icons.share, size: 22),
+                label: const Text('分享 / 保存视频', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: cs.primary,
+                  foregroundColor: cs.onPrimary,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  elevation: 0,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              height: 44,
+              child: OutlinedButton.icon(
+                onPressed: _copyLink,
+                icon: const Icon(Icons.copy, size: 18),
+                label: const Text('复制无水印链接'),
+                style: OutlinedButton.styleFrom(
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  side: BorderSide(color: cs.outlineVariant),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFailedCard(ThemeData theme, ColorScheme cs) {
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: cs.error.withValues(alpha: 0.3))),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Icon(Icons.error_outline, color: cs.error, size: 20),
+                const SizedBox(width: 8),
+                Text('处理失败', style: TextStyle(fontWeight: FontWeight.w600, color: cs.error, fontSize: 15)),
+              ],
+            ),
+            if (_resultUrl != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: cs.surfaceContainerHighest.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: SelectableText(_resultUrl!, style: const TextStyle(fontSize: 13, height: 1.4)),
+              ),
+              const SizedBox(height: 12),
+              _actionButton(icon: Icons.copy, label: '复制链接', color: cs.primary, onTap: _copyLink),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _actionButton({
+    required IconData icon,
+    required String label,
+    required Color color,
+    VoidCallback? onTap,
+  }) {
+    return SizedBox(
+      width: double.infinity,
+      child: Material(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 20, color: color),
+                const SizedBox(width: 6),
+                Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w500)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHistory(ThemeData theme, ColorScheme cs) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.history, size: 18, color: cs.outline),
+            const SizedBox(width: 6),
+            Text('提取历史', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: cs.outline)),
+            const Spacer(),
+            if (_history.isNotEmpty)
+              GestureDetector(
+                onTap: () => setState(() => _history.clear()),
+                child: Text('清除', style: TextStyle(fontSize: 13, color: cs.error)),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ...List.generate(_history.length.clamp(0, 5), (i) {
+          final item = _history[i];
+          return Card(
+            elevation: 0,
+            margin: const EdgeInsets.only(bottom: 6),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            child: ListTile(
+              dense: true,
+              leading: Icon(Icons.play_circle_outline, color: cs.primary, size: 20),
+              title: Text(
+                item['url']!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 13),
+              ),
+              trailing: Text(item['time']!, style: TextStyle(fontSize: 12, color: cs.outline)),
+              onTap: () {
+                _inputController.text = item['url']!;
+                setState(() => _resultUrl = item['url']);
+              },
+            ),
+          );
+        }),
+      ],
     );
   }
 }

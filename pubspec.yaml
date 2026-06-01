@@ -1,5 +1,5 @@
-name: flutter_ai
-description: A Flutter AI project
+name: clear_video
+description: 清影 - 短视频无水印提取工具
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -9,13 +9,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  go_router: ^14.0.0
   http: ^1.1.0
-  html: ^0.15.4
   flutter_inappwebview: ^6.0.0
   path_provider: ^2.1.0
-  permission_handler: ^11.0.0
-  android_intent_plus: ^5.0.0
+  share_plus: ^7.0.0
 
 dev_dependencies:
   flutter_test:

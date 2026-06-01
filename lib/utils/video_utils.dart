@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
 class VideoUtils {
@@ -22,7 +23,7 @@ class VideoUtils {
     HeadlessInAppWebView? headlessWebView;
 
     try {
-      print("🚀 开始解析链接: $shortUrl");
+      debugPrint("🚀 开始解析链接: $shortUrl");
       
       headlessWebView = HeadlessInAppWebView(
         initialUrlRequest: URLRequest(url: WebUri(shortUrl)),
@@ -37,25 +38,25 @@ class VideoUtils {
           
           // 如果不是 http 或 https 协议（比如 snssdk1128://），直接禁止跳转
           if (!["http", "https"].contains(uri.scheme)) {
-            print("🚫 拦截到非 HTTP 跳转: $uri");
+            debugPrint("🚫 拦截到非 HTTP 跳转: $uri");
             return NavigationActionPolicy.CANCEL;
           }
           
           return NavigationActionPolicy.ALLOW;
         },
         onLoadStop: (controller, url) async {
-          print("✅ 页面加载停止: $url");
+          debugPrint("✅ 页面加载停止: $url");
           
           // 打印页面标题，检查是否被拦截或在验证码页面
           final title = await controller.getTitle();
-          print("📄 当前页面标题: $title");
+          debugPrint("📄 当前页面标题: $title");
 
           // === 关键修改：轮询检测机制 ===
           // 尝试 10 次，每次间隔 800 毫秒，等待数据 Hydration 完成
           for (int i = 0; i < 10; i++) {
             if (completer.isCompleted) break;
             
-            print("🔄 第 ${i + 1} 次尝试提取数据...");
+            debugPrint("🔄 第 ${i + 1} 次尝试提取数据...");
             
             try {
               final result = await controller.evaluateJavascript(source: r'''
@@ -127,20 +128,20 @@ class VideoUtils {
                   videoUrl = videoUrl.replaceAll('playwm', 'play');
                 }
                 
-                print("🎉 提取成功: $videoUrl");
+                debugPrint("🎉 提取成功: $videoUrl");
                 if (!completer.isCompleted) completer.complete(videoUrl);
                 return;
               }
               
             } catch (e) {
-              print("⚠️ JS执行出错: $e");
+              debugPrint("⚠️ JS执行出错: $e");
             }
 
             // 等待一段时间再重试
             await Future.delayed(const Duration(milliseconds: 800));
           }
           
-          print("❌ 所有重试均失败，未提取到链接");
+          debugPrint("❌ 所有重试均失败，未提取到链接");
         },
       );
 
@@ -148,12 +149,12 @@ class VideoUtils {
 
       // 设置总超时时间 20 秒
       return await completer.future.timeout(const Duration(seconds: 20), onTimeout: () {
-        print("⏰ 解析超时");
+        debugPrint("⏰ 解析超时");
         return null;
       });
 
     } catch (e) {
-      print("❌ 系统异常: $e");
+      debugPrint("❌ 系统异常: $e");
       return null;
     } finally {
       // 销毁 webview

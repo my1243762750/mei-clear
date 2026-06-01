@@ -1,24 +1,28 @@
 import 'package:flutter/material.dart';
-import 'routes/app_router.dart';
+import 'screens/video_extractor_screen.dart';
 
 void main() {
-  runApp(const MyApp());
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const ClearVideoApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class ClearVideoApp extends StatelessWidget {
+  const ClearVideoApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'Flutter 演示应用',
+    return MaterialApp(
+      title: '清影',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF512DA8),
+          brightness: Brightness.light,
+        ),
         useMaterial3: true,
+        fontFamily: null,
       ),
-      routerConfig: appRouter,
+      home: const VideoExtractorScreen(),
     );
   }
 }
-
-
