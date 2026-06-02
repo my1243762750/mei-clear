@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path name="cache" path="." />
+    <files-path name="docs" path="." />
+    <root-path name="app_data" path="data/data/com.example.flutter_ai/" />
+    <external-files-path name="external_docs" path="." />
+</paths>

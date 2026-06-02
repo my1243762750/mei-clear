@@ -1,163 +1,204 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
+import 'dart:convert';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
+class ExtractResult {
+  final String? videoUrl;
+  final String? errorReason;
+
+  const ExtractResult({this.videoUrl, this.errorReason});
+
+  bool get isSuccess => videoUrl != null;
+}
+
 class VideoUtils {
-  // 模拟 iPhone 的 UserAgent (必须)
   static const String userAgent =
       'Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1';
 
-  /// 提取链接 (保持不变)
   static String? extractUrl(String text) {
     final regex = RegExp(r'(https?:\/\/[^\s]+)');
     final match = regex.firstMatch(text);
     return match?.group(0);
   }
 
-  /// 核心方法：使用 Headless WebView 提取视频
-  static Future<String?> getWatermarkFreeVideoUrl(String input) async {
+  static Future<ExtractResult> getWatermarkFreeVideoUrl(String input) async {
     final shortUrl = extractUrl(input);
-    if (shortUrl == null) return null;
+    if (shortUrl == null) {
+      return const ExtractResult(errorReason: '无法识别链接格式');
+    }
 
-    final Completer<String?> completer = Completer();
+    final Completer<ExtractResult> completer = Completer();
     HeadlessInAppWebView? headlessWebView;
 
     try {
-      debugPrint("🚀 开始解析链接: $shortUrl");
-      
       headlessWebView = HeadlessInAppWebView(
         initialUrlRequest: URLRequest(url: WebUri(shortUrl)),
         initialSettings: InAppWebViewSettings(
           userAgent: userAgent,
-          isInspectable: true,
           javaScriptEnabled: true,
           useShouldInterceptRequest: true,
         ),
         shouldOverrideUrlLoading: (controller, navigationAction) async {
           var uri = navigationAction.request.url!;
-          
-          // 如果不是 http 或 https 协议（比如 snssdk1128://），直接禁止跳转
           if (!["http", "https"].contains(uri.scheme)) {
-            debugPrint("🚫 拦截到非 HTTP 跳转: $uri");
             return NavigationActionPolicy.CANCEL;
           }
-          
           return NavigationActionPolicy.ALLOW;
         },
         onLoadStop: (controller, url) async {
-          debugPrint("✅ 页面加载停止: $url");
-          
-          // 打印页面标题，检查是否被拦截或在验证码页面
-          final title = await controller.getTitle();
-          debugPrint("📄 当前页面标题: $title");
+          String? pageTitle;
+          try {
+            pageTitle = await controller.getTitle();
+          } catch (_) {}
 
-          // === 关键修改：轮询检测机制 ===
-          // 尝试 10 次，每次间隔 800 毫秒，等待数据 Hydration 完成
-          for (int i = 0; i < 10; i++) {
+          for (int i = 0; i < 15; i++) {
             if (completer.isCompleted) break;
-            
-            debugPrint("🔄 第 ${i + 1} 次尝试提取数据...");
-            
+
             try {
               final result = await controller.evaluateJavascript(source: r'''
                 (function() {
-                    // 🔍 增加一个“验毒”函数：确保提取到的是视频，而不是 CSS/JS/HTML
                     function isVideoUrl(url) {
-                        if (!url) return false;
-                        if (!url.startsWith('http')) return false;
-                        // 排除 CSS, JS, HTML 等非视频资源
-                        if (url.includes('.css') || url.includes('.js') || url.includes('.html')) return false;
-                        // 必须包含视频特征 (虽然 play_addr 不一定有 .mp4 后缀，但通常不会长得像静态资源)
-                        return true;
+                        if (!url || typeof url !== 'string') return false;
+                        if (!url.startsWith('http://') && !url.startsWith('https://')) return false;
+                        if (url.includes('.css') || url.includes('.js') || url.includes('.html') || url.includes('.json')) return false;
+                        if (url.includes('/video/') || url.includes('.mp4') || url.includes('.m3u8') || url.includes('.ts')) return true;
+                        if (url.includes('play_addr') || url.includes('playwm') || url.includes('play')) return true;
+                        if (url.match(/https?:\/\/[^\/]+\/[^\/]+\/video\//)) return true;
+                        return false;
                     }
 
-                    // 1. 尝试从 __playinfo__
-                    try {
-                      if (window.__playinfo__?.video?.play_addr?.url_list?.[0]) {
-                          var url = window.__playinfo__.video.play_addr.url_list[0];
-                          if (isVideoUrl(url)) return url;
-                      }
-                    } catch(e) {}
-                    
-                    // 2. 尝试从 _playinfo_
-                    try {
-                      if (window._playinfo_?.video?.play_addr?.url_list?.[0]) {
-                          var url = window._playinfo_.video.play_addr.url_list[0];
-                          if (isVideoUrl(url)) return url;
-                      }
-                    } catch(e) {}
-                    
-                    // 3. 尝试从 RENDER_DATA (修复了这里)
-                    try {
-                      var renderData = document.getElementById('RENDER_DATA');
-                      if(renderData) {
-                          var json = JSON.parse(decodeURIComponent(renderData.innerText));
-                          var str = JSON.stringify(json);
-                          
-                          // 🔴 修复核心：使用正则循环匹配，而不是只匹配第一个
-                          // 因为第一个可能是 CSS，我们需要往后找，直到找到真的视频
-                          var regex = /"play_addr".*?"url_list":\["(.*?)"/g;
-                          var match;
-                          while ((match = regex.exec(str)) !== null) {
-                              var potentialUrl = match[1];
-                              // 只有通过了验毒测试，才返回
-                              if (isVideoUrl(potentialUrl)) {
-                                  return potentialUrl;
-                              }
-                          }
-                      }
-                    } catch(e) {}
-                    
-                    // 4. 兜底：DOM 查找 (也加上了验毒)
-                    var videos = document.querySelectorAll('video');
-                    for (var k = 0; k < videos.length; k++) {
-                        var src = videos[k].src;
-                        // 排除 blob 且必须通过验毒
-                        if (isVideoUrl(src) && !src.includes('blob:')) {
-                            return src;
+                    var videoUrl = null;
+
+                    try { if (window.__playinfo__?.video?.play_addr?.url_list?.[0]) { var u = window.__playinfo__.video.play_addr.url_list[0]; if (isVideoUrl(u)) videoUrl = u; } } catch(e) {}
+                    if (!videoUrl) { try { if (window._playinfo_?.video?.play_addr?.url_list?.[0]) { var u = window._playinfo_.video.play_addr.url_list[0]; if (isVideoUrl(u)) videoUrl = u; } } catch(e) {} }
+
+                    if (!videoUrl) {
+                        try {
+                            var data = document.getElementById('RENDER_DATA');
+                            if (data) {
+                                var str = JSON.parse(decodeURIComponent(data.innerText));
+                                var raw = JSON.stringify(str);
+                                var regex = /"play_addr".*?"url_list":\["(.*?)"/g;
+                                var match;
+                                while ((match = regex.exec(raw)) !== null) {
+                                    if (isVideoUrl(match[1])) { videoUrl = match[1]; break; }
+                                }
+                                if (!videoUrl) {
+                                    var regex2 = /"video".*?"play_addr".*?"url_list":\["(.*?)"/g;
+                                    while ((match = regex2.exec(raw)) !== null) {
+                                        if (isVideoUrl(match[1])) { videoUrl = match[1]; break; }
+                                    }
+                                }
+                            }
+                        } catch(e) {}
+                    }
+
+                    if (!videoUrl) {
+                        try {
+                            var scripts = document.querySelectorAll('script');
+                            for (var s = 0; s < scripts.length; s++) {
+                                var text = scripts[s].innerText || '';
+                                if (text.includes('play_addr')) {
+                                    var regex = /"url_list":\["(https?[^"]+)"/g;
+                                    var match;
+                                    while ((match = regex.exec(text)) !== null) {
+                                        var u = match[1].replace(/\\u002F/g, '/').replace(/\\\//g, '/');
+                                        if (isVideoUrl(u)) { videoUrl = u; break; }
+                                    }
+                                    if (videoUrl) break;
+                                }
+                            }
+                        } catch(e) {}
+                    }
+
+                    if (!videoUrl) {
+                        try {
+                            var links = document.querySelectorAll('link[rel="preload"], link[as="video"], link[type*="video"]');
+                            for (var l = 0; l < links.length; l++) {
+                                var href = links[l].href;
+                                if (isVideoUrl(href)) { videoUrl = href; break; }
+                            }
+                        } catch(e) {}
+                    }
+
+                    if (!videoUrl) {
+                        try {
+                            var videos = document.querySelectorAll('video source');
+                            for (var k = 0; k < videos.length; k++) {
+                                var src = videos[k].src;
+                                if (isVideoUrl(src) && !src.includes('blob:')) { videoUrl = src; break; }
+                            }
+                        } catch(e) {}
+                    }
+
+                    if (!videoUrl) {
+                        try {
+                            var videos = document.querySelectorAll('video');
+                            for (var k = 0; k < videos.length; k++) {
+                                var src = videos[k].src;
+                                if (isVideoUrl(src) && !src.includes('blob:')) { videoUrl = src; break; }
+                            }
+                        } catch(e) {}
+                    }
+
+                    var pageType = 'unknown';
+                    if (!videoUrl) {
+                        var t = document.title || '';
+                        var desc = (document.querySelector('meta[name="description"]')?.content || '');
+                        if (t.includes('\u56FE\u6587') || desc.includes('\u56FE\u6587') || document.querySelector('.note_container') || document.querySelector('.image-container')) {
+                            pageType = 'image_post';
                         }
                     }
-                    return null;
+
+                    return JSON.stringify({ url: videoUrl, pageType: pageType });
                 })();
               ''');
 
               if (result != null && result.toString().isNotEmpty && result.toString() != "null") {
-                String videoUrl = result.toString();
-                // 替换水印参数
-                if (videoUrl.contains('playwm')) {
-                  videoUrl = videoUrl.replaceAll('playwm', 'play');
-                }
-                
-                debugPrint("🎉 提取成功: $videoUrl");
-                if (!completer.isCompleted) completer.complete(videoUrl);
-                return;
-              }
-              
-            } catch (e) {
-              debugPrint("⚠️ JS执行出错: $e");
-            }
+                try {
+                  final parsed = jsonDecode(result.toString());
+                  final videoUrl = parsed['url'] as String?;
+                  final pageType = parsed['pageType'] as String?;
 
-            // 等待一段时间再重试
-            await Future.delayed(const Duration(milliseconds: 800));
+                  if (videoUrl != null && videoUrl.isNotEmpty) {
+                    String finalUrl = videoUrl;
+                    if (finalUrl.contains('playwm')) {
+                      finalUrl = finalUrl.replaceAll('playwm', 'play');
+                    }
+                    if (!completer.isCompleted) completer.complete(ExtractResult(videoUrl: finalUrl));
+                    return;
+                  }
+
+                  if (pageType == 'image_post') {
+                    if (!completer.isCompleted) completer.complete(const ExtractResult(errorReason: '这个链接是图文内容，没有视频可以提取'));
+                    return;
+                  }
+                } catch (_) {}
+              }
+            } catch (_) {}
+
+            await Future.delayed(const Duration(milliseconds: 600));
           }
-          
-          debugPrint("❌ 所有重试均失败，未提取到链接");
+
+          if (!completer.isCompleted) {
+            String reason = '未能解析到视频链接';
+            if (pageTitle != null && pageTitle.isNotEmpty) {
+              reason += '（页面标题：$pageTitle）';
+            } else {
+              reason += '，可能链接已失效或需要登录';
+            }
+            completer.complete(ExtractResult(errorReason: reason));
+          }
         },
       );
 
       await headlessWebView.run();
-
-      // 设置总超时时间 20 秒
-      return await completer.future.timeout(const Duration(seconds: 20), onTimeout: () {
-        debugPrint("⏰ 解析超时");
-        return null;
+      return await completer.future.timeout(const Duration(seconds: 25), onTimeout: () {
+        return const ExtractResult(errorReason: '解析超时，请检查网络后重试');
       });
-
     } catch (e) {
-      debugPrint("❌ 系统异常: $e");
-      return null;
+      return ExtractResult(errorReason: '系统错误：$e');
     } finally {
-      // 销毁 webview
       headlessWebView?.dispose();
     }
   }

@@ -1,14 +1,18 @@
 package com.example.flutter_ai
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.BasicMessageChannel
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.StringCodec
+import java.io.File
 
 class MainActivity : FlutterActivity() {
     private val METHOD_CHANNEL = "com.example.flutter_ai/method"
@@ -70,7 +74,33 @@ class MainActivity : FlutterActivity() {
             reply.reply(processedMessage)
         }
 
-        // 4. PlatformView: Flutter 嵌入原生 View
+        // 4. Video player chooser
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.clear_video/player").setMethodCallHandler { call, result ->
+            if (call.method == "openWithChooser") {
+                val path = call.argument<String>("path")
+                val type = call.argument<String>("type") ?: "video/*"
+                if (path != null) {
+                    try {
+                        val file = File(path)
+                        val uri = FileProvider.getUriForFile(this, "com.example.flutter_ai.fileprovider", file)
+                        val intent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(uri, type)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        startActivity(Intent.createChooser(intent, "选择播放器"))
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.error("OPEN_ERROR", e.message, null)
+                    }
+                } else {
+                    result.error("NO_PATH", "File path is null", null)
+                }
+            } else {
+                result.notImplemented()
+            }
+        }
+
+        // 5. PlatformView: Flutter 嵌入原生 View
         flutterEngine.platformViewsController.registry.registerViewFactory(
             NATIVE_VIEW_TYPE, NativeViewFactory()
         )

@@ -50,3 +50,6 @@ app.*.map.json
 
 # FVM
 .fvm/
+
+# external packages (symlinked local projects)
+mei-ui-system
