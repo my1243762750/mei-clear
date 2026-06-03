@@ -508,19 +508,7 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
             ),
             if (_showLink && _resultUrl != null) ...[
               const SizedBox(height: MeiSpacing.md),
-              Container(
-                padding: const EdgeInsets.all(MeiSpacing.md),
-                decoration: BoxDecoration(
-                  color: cs.surfaceContainerHighest.withValues(alpha: 0.3),
-                  borderRadius: MeiRadius.md,
-                ),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 80),
-                  child: SingleChildScrollView(
-                    child: SelectableText(_resultUrl!, style: MeiTextStyle.sm.copyWith(height: 1.4)),
-                  ),
-                ),
-              ),
+              _longTextContainer(),
             ],
             if (isDling) ...[
               const SizedBox(height: MeiSpacing.md),
@@ -553,7 +541,7 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
           children: [
             _statusBadge(
               icon: Icons.check_circle,
-              label: '下载完成',
+              label: '已保存至相册',
               color: MeiSemantic.success,
               bgColor: MeiSemantic.successLight,
             ),
@@ -649,19 +637,7 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
             ],
             if (_showLink && _resultUrl != null) ...[
               const SizedBox(height: MeiSpacing.md),
-              Container(
-                padding: const EdgeInsets.all(MeiSpacing.md),
-                decoration: BoxDecoration(
-                  color: cs.surfaceContainerHighest.withValues(alpha: 0.3),
-                  borderRadius: MeiRadius.md,
-                ),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 80),
-                  child: SingleChildScrollView(
-                    child: SelectableText(_resultUrl!, style: MeiTextStyle.sm.copyWith(height: 1.4)),
-                  ),
-                ),
-              ),
+              _longTextContainer(),
             ],
             const SizedBox(height: MeiSpacing.lg),
             Row(
@@ -671,7 +647,7 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
                 Expanded(child: _actionBtn(icon: Icons.play_arrow, label: '播放', color: MeiBlue.v500, onTap: () => _playVideo(_downloadedFilePath!))),
                 if (_showLink) ...[
                   const SizedBox(width: MeiSpacing.sm),
-                  Expanded(child: _actionBtn(icon: Icons.copy, label: '复制', color: MeiPurple.v500, onTap: _copyLink)),
+                  Expanded(child: _actionBtn(icon: Icons.copy, label: '复制', color: cs.primary, onTap: _copyLink)),
                 ],
               ],
             ),
@@ -696,23 +672,31 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
             ),
             if (_resultUrl != null && _showLink) ...[
               const SizedBox(height: MeiSpacing.md),
-              Container(
-                padding: const EdgeInsets.all(MeiSpacing.md),
-                decoration: BoxDecoration(
-                  color: cs.surfaceContainerHighest.withValues(alpha: 0.3),
-                  borderRadius: MeiRadius.md,
-                ),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 80),
-                  child: SingleChildScrollView(
-                    child: SelectableText(_resultUrl!, style: MeiTextStyle.sm.copyWith(height: 1.4)),
-                  ),
-                ),
-              ),
+              _longTextContainer(),
+            ],
+            if (_showLink && _resultUrl != null) ...[
               const SizedBox(height: MeiSpacing.md),
               _actionBtn(icon: Icons.copy, label: '复制链接', color: cs.primary, onTap: _copyLink),
             ],
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _longTextContainer() {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(MeiSpacing.md),
+      decoration: BoxDecoration(
+        color: cs.surface,
+        borderRadius: MeiRadius.md,
+        border: Border.all(color: cs.outlineVariant),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 80),
+        child: SingleChildScrollView(
+          child: SelectableText(_resultUrl!, style: MeiTextStyle.monoSm.copyWith(height: 1.4, color: cs.onSurface)),
         ),
       ),
     );
@@ -750,19 +734,19 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
     return SizedBox(
       width: double.infinity,
       child: Material(
-        color: color.withValues(alpha: 0.1),
+        color: Colors.transparent,
         borderRadius: MeiRadius.md,
         child: InkWell(
           onTap: onTap,
           borderRadius: MeiRadius.md,
           child: Container(
-            padding: const EdgeInsets.symmetric(vertical: MeiSpacing.md),
+            padding: const EdgeInsets.symmetric(vertical: MeiSpacing.sm),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 20, color: color),
-                const SizedBox(width: MeiSpacing.unit1_5),
-                Text(label, style: TextStyle(color: color, fontWeight: MeiFontWeight.medium)),
+                Icon(icon, size: 18, color: color),
+                const SizedBox(width: MeiSpacing.xs),
+                Text(label, style: TextStyle(color: color, fontWeight: MeiFontWeight.medium, fontSize: MeiFontSize.sm)),
               ],
             ),
           ),

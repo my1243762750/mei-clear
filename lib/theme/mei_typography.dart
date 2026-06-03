@@ -27,7 +27,7 @@ class MeiLineHeight {
 }
 
 class MeiTextStyle {
-  static const String fontFamily = 'Inter';
+  static const String? fontFamily = null;
 
   static const TextStyle xs = TextStyle(fontSize: MeiFontSize.xs, fontWeight: MeiFontWeight.regular, height: MeiLineHeight.normal);
   static const TextStyle sm = TextStyle(fontSize: MeiFontSize.sm, fontWeight: MeiFontWeight.regular, height: MeiLineHeight.normal);
@@ -39,4 +39,7 @@ class MeiTextStyle {
   static const TextStyle h2 = TextStyle(fontSize: MeiFontSize.xxxl, fontWeight: MeiFontWeight.semibold, height: MeiLineHeight.tight);
   static const TextStyle h3 = TextStyle(fontSize: MeiFontSize.xxl, fontWeight: MeiFontWeight.semibold, height: MeiLineHeight.tight);
   static const TextStyle h4 = TextStyle(fontSize: MeiFontSize.xl, fontWeight: MeiFontWeight.semibold, height: MeiLineHeight.tight);
+
+  // Monospace style for LongText / CodeBlock
+  static TextStyle monoSm = TextStyle(fontSize: MeiFontSize.sm, fontWeight: MeiFontWeight.regular, height: MeiLineHeight.normal, fontFamily: 'monospace');
 }
