@@ -49,7 +49,10 @@ class MeiTheme {
       elevation: 0,
       color: MeiLight.bgElevated,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: MeiRadius.lg),
+      shape: RoundedRectangleBorder(
+        borderRadius: MeiRadius.lg,
+        side: const BorderSide(color: _meiLightBorderDefault),
+      ),
       shadowColor: MeiNeutral.v900.withValues(alpha: 0.06),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -156,7 +159,10 @@ class MeiTheme {
       elevation: 0,
       color: MeiDark.bgElevated,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: MeiRadius.lg),
+      shape: RoundedRectangleBorder(
+        borderRadius: MeiRadius.lg,
+        side: const BorderSide(color: _meiDarkBorderDefault),
+      ),
       shadowColor: Colors.black.withValues(alpha: 0.30),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -208,3 +214,6 @@ class MeiTheme {
     ),
   );
 }
+
+const Color _meiLightBorderDefault = Color(0xFFE4E5EF);
+const Color _meiDarkBorderDefault = Color(0xFF2A2B38);
