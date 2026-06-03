@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'theme/mei_theme.dart';
 import 'screens/video_extractor_screen.dart';
 
 void main() {
@@ -25,17 +27,13 @@ class ClearVideoApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = GoogleFonts.interTextTheme();
     return MaterialApp(
       title: '清影',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF512DA8),
-          brightness: Brightness.light,
-        ),
-        useMaterial3: true,
-        fontFamily: null,
-      ),
+      theme: MeiTheme.light.copyWith(textTheme: textTheme),
+      darkTheme: MeiTheme.dark.copyWith(textTheme: GoogleFonts.interTextTheme(ThemeData.dark().textTheme)),
+      themeMode: ThemeMode.system,
       home: const VideoExtractorScreen(),
     );
   }

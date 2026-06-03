@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:clear_video/theme/mei_colors.dart';
+import 'package:clear_video/theme/mei_spacing.dart';
+import 'package:clear_video/theme/mei_typography.dart';
 
 class PrivacyPolicyScreen extends StatelessWidget {
   const PrivacyPolicyScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('隐私政策')),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(MeiSpacing.xl),
         children: [
-          Text('清影 隐私政策', style: theme.textTheme.headlineSmall),
-          const SizedBox(height: 8),
-          Text('更新日期：2026 年 6 月 1 日', style: theme.textTheme.bodySmall),
-          const Divider(height: 32),
+          Text('清影 隐私政策', style: MeiTextStyle.h3.copyWith(color: MeiLight.textPrimary)),
+          const SizedBox(height: MeiSpacing.sm),
+          Text('更新日期：2026 年 6 月 1 日', style: MeiTextStyle.sm.copyWith(color: MeiLight.textTertiary)),
+          const Divider(height: MeiSpacing.unit8),
           _section('1. 信息收集',
               '清影不会收集、存储或上传任何个人身份信息。所有视频处理仅在您设备本地完成。'),
           _section('2. 网络访问',
@@ -36,13 +38,13 @@ class PrivacyPolicyScreen extends StatelessWidget {
 
   Widget _section(String title, String body) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.only(bottom: MeiSpacing.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-          const SizedBox(height: 6),
-          Text(body, style: const TextStyle(fontSize: 14, height: 1.5)),
+          Text(title, style: MeiTextStyle.base.copyWith(fontWeight: MeiFontWeight.bold, color: MeiLight.textPrimary)),
+          const SizedBox(height: MeiSpacing.unit1_5),
+          Text(body, style: MeiTextStyle.sm.copyWith(height: 1.5, color: MeiLight.textSecondary)),
         ],
       ),
     );

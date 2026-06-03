@@ -10,6 +10,10 @@ import 'package:gal/gal.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
 import 'package:video_player/video_player.dart';
 
+import 'package:clear_video/theme/mei_colors.dart';
+import 'package:clear_video/theme/mei_spacing.dart';
+import 'package:clear_video/theme/mei_radius.dart';
+import 'package:clear_video/theme/mei_typography.dart';
 import 'package:clear_video/utils/video_utils.dart';
 import 'privacy_policy_screen.dart';
 
@@ -206,19 +210,16 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
   void _showSettings() {
     showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+          padding: const EdgeInsets.fromLTRB(MeiSpacing.xl, MeiSpacing.md, MeiSpacing.xl, MeiSpacing.unit8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(width: 36, height: 4, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2))),
-              const SizedBox(height: 20),
-              Text('设置', style: Theme.of(ctx).textTheme.titleLarge),
-              const SizedBox(height: 24),
+              Container(width: 36, height: 4, decoration: BoxDecoration(color: MeiNeutral.v300, borderRadius: MeiRadius.full)),
+              const SizedBox(height: MeiSpacing.xl),
+              Text('设置', style: MeiTextStyle.h4.copyWith(color: MeiLight.textPrimary)),
+              const SizedBox(height: MeiSpacing.xl),
               _settingRow(
                 ctx,
                 icon: Icons.download,
@@ -230,7 +231,7 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
                   setSheetState(() {});
                 },
               ),
-              const Divider(height: 32),
+              const Divider(height: MeiSpacing.unit8),
               _settingRow(
                 ctx,
                 icon: Icons.link,
@@ -242,7 +243,7 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
                   setSheetState(() {});
                 },
               ),
-              const Divider(height: 32),
+              const Divider(height: MeiSpacing.unit8),
               _settingRow(
                 ctx,
                 icon: Icons.photo_album,
@@ -254,7 +255,7 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
                   setSheetState(() {});
                 },
               ),
-              const Divider(height: 32),
+              const Divider(height: MeiSpacing.unit8),
               _buildSettingPath(ctx, setSheetState),
             ],
           ),
@@ -275,13 +276,13 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
     return Row(
       children: [
         Icon(icon, color: cs.primary, size: 22),
-        const SizedBox(width: 12),
+        const SizedBox(width: MeiSpacing.md),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-              Text(subtitle, style: TextStyle(fontSize: 13, color: cs.outline)),
+              Text(title, style: MeiTextStyle.base.copyWith(fontWeight: MeiFontWeight.medium)),
+              Text(subtitle, style: MeiTextStyle.sm.copyWith(color: MeiLight.textTertiary)),
             ],
           ),
         ),
@@ -295,13 +296,13 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
     return Row(
       children: [
         Icon(Icons.folder, color: cs.primary, size: 22),
-        const SizedBox(width: 12),
+        const SizedBox(width: MeiSpacing.md),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('保存位置', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-              Text('下载后视频存放的目录', style: TextStyle(fontSize: 13, color: cs.outline)),
+              Text('保存位置', style: MeiTextStyle.base.copyWith(fontWeight: MeiFontWeight.medium)),
+              Text('下载后视频存放的目录', style: MeiTextStyle.sm.copyWith(color: MeiLight.textTertiary)),
             ],
           ),
         ),
@@ -344,24 +345,22 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
             _buildHeader(theme, cs),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+                padding: const EdgeInsets.fromLTRB(MeiSpacing.xl, 0, MeiSpacing.xl, MeiSpacing.unit8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SizedBox(height: 8),
+                    const SizedBox(height: MeiSpacing.sm),
                     _buildInputCard(theme, cs),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: MeiSpacing.lg),
                     _buildExtractButton(theme, cs),
                     if (_errorMessage != null && _status == VidStatus.failed) ...[
-                      const SizedBox(height: 12),
-                      Text(_errorMessage!, style: TextStyle(color: cs.error, fontSize: 14), textAlign: TextAlign.center),
+                      const SizedBox(height: MeiSpacing.md),
+                      Text(_errorMessage!, style: MeiTextStyle.base.copyWith(color: MeiSemantic.error), textAlign: TextAlign.center),
                     ],
                     if (_status != VidStatus.idle) ...[
-                      const SizedBox(height: 24),
+                      const SizedBox(height: MeiSpacing.xl),
                       _buildStatusCard(theme, cs),
                     ],
-
-
                   ],
                 ),
               ),
@@ -374,17 +373,14 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
 
   Widget _buildHeader(ThemeData theme, ColorScheme cs) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      padding: const EdgeInsets.fromLTRB(MeiSpacing.xl, MeiSpacing.lg, MeiSpacing.xl, MeiSpacing.xl),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [cs.primary, cs.primary.withValues(alpha: 0.8)],
+          colors: [MeiPrimary.v500, MeiPurple.v500],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: const BorderRadius.only(
-          bottomLeft: Radius.circular(28),
-          bottomRight: Radius.circular(28),
-        ),
+        borderRadius: MeiRadius.only(bottomLeft: 28, bottomRight: 28),
       ),
       child: Row(
         children: [
@@ -392,9 +388,9 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('清影', style: theme.textTheme.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 4),
-                Text('短视频无水印提取', style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 15)),
+                Text('清影', style: MeiTextStyle.h1.copyWith(color: MeiLight.textInverse)),
+                const SizedBox(height: MeiSpacing.xs),
+                Text('短视频无水印提取', style: MeiTextStyle.base.copyWith(color: MeiLight.textInverse.withValues(alpha: 0.85))),
               ],
             ),
           ),
@@ -415,34 +411,26 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
 
   Widget _buildInputCard(ThemeData theme, ColorScheme cs) {
     return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: cs.outlineVariant)),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(MeiSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 Icon(Icons.link, size: 20, color: cs.primary),
-                const SizedBox(width: 8),
-                Text('粘贴视频链接', style: theme.textTheme.titleSmall?.copyWith(color: cs.onSurface)),
+                const SizedBox(width: MeiSpacing.sm),
+                Text('粘贴视频链接', style: MeiTextStyle.base.copyWith(color: MeiLight.textPrimary, fontWeight: MeiFontWeight.semibold)),
                 const Spacer(),
-                Text('支持抖音等平台', style: theme.textTheme.labelSmall?.copyWith(color: cs.outline)),
+                Text('支持抖音等平台', style: MeiTextStyle.xs.copyWith(color: MeiLight.textTertiary)),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: MeiSpacing.md),
             TextField(
               controller: _inputController,
               focusNode: _inputFocus,
-              style: const TextStyle(fontSize: 13),
               decoration: InputDecoration(
                 hintText: 'https://v.douyin.com/xxxxxx/',
-                hintStyle: TextStyle(color: cs.outline, fontSize: 14),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                filled: true,
-                fillColor: cs.surfaceContainerHighest.withValues(alpha: 0.5),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 suffixIcon: _inputController.text.isNotEmpty
                     ? IconButton(icon: const Icon(Icons.clear, size: 20), onPressed: () => _inputController.clear())
                     : null,
@@ -466,12 +454,6 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
         height: 48,
         child: ElevatedButton(
           onPressed: isWorking ? null : _extractVideo,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: cs.primary,
-            foregroundColor: cs.onPrimary,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            elevation: 0,
-          ),
           child: const Text('提取', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         ),
       ),
@@ -497,15 +479,13 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
 
   Widget _progressCard(String message, ColorScheme cs) {
     return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(MeiSpacing.xl),
         child: Row(
           children: [
             SizedBox(height: 24, width: 24, child: CircularProgressIndicator(strokeWidth: 2.5, color: cs.primary)),
-            const SizedBox(width: 16),
-            Text(message, style: const TextStyle(fontSize: 15)),
+            const SizedBox(width: MeiSpacing.lg),
+            Text(message, style: MeiTextStyle.base),
           ],
         ),
       ),
@@ -515,54 +495,45 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
   Widget _extractedCard(ThemeData theme, ColorScheme cs) {
     final isDling = _status == VidStatus.downloading;
     return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: isDling ? Colors.orange.withValues(alpha: 0.4) : Colors.green.withValues(alpha: 0.4)),
-      ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(MeiSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Icon(isDling ? Icons.hourglass_top : Icons.check_circle, color: isDling ? Colors.orange[700] : Colors.green[700], size: 20),
-                const SizedBox(width: 8),
-                Text(
-                  isDling ? '下载中...' : '提取成功',
-                  style: TextStyle(fontWeight: FontWeight.w600, color: isDling ? Colors.orange[700] : Colors.green[700], fontSize: 15),
-                ),
-              ],
+            _statusBadge(
+              icon: isDling ? Icons.hourglass_top : Icons.check_circle,
+              label: isDling ? '下载中...' : '提取成功',
+              color: isDling ? MeiSemantic.warning : MeiSemantic.success,
+              bgColor: isDling ? MeiSemantic.warningLight : MeiSemantic.successLight,
             ),
             if (_showLink && _resultUrl != null) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: MeiSpacing.md),
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(MeiSpacing.md),
                 decoration: BoxDecoration(
                   color: cs.surfaceContainerHighest.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: MeiRadius.md,
                 ),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxHeight: 80),
                   child: SingleChildScrollView(
-                    child: SelectableText(_resultUrl!, style: const TextStyle(fontSize: 13, height: 1.4)),
+                    child: SelectableText(_resultUrl!, style: MeiTextStyle.sm.copyWith(height: 1.4)),
                   ),
                 ),
               ),
             ],
             if (isDling) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: MeiSpacing.md),
               LinearProgressIndicator(color: cs.primary, backgroundColor: cs.surfaceContainerHighest),
             ],
             if (!isDling && _showLink) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: MeiSpacing.lg),
               Row(
                 children: [
                   Expanded(child: _actionBtn(icon: Icons.copy, label: '复制链接', color: cs.primary, onTap: _copyLink)),
                   if (!_autoDownload) ...[
-                    const SizedBox(width: 12),
-                    Expanded(child: _actionBtn(icon: Icons.download, label: '下载视频', color: Colors.teal, onTap: () => _downloadVideo(_resultUrl!))),
+                    const SizedBox(width: MeiSpacing.md),
+                    Expanded(child: _actionBtn(icon: Icons.download, label: '下载视频', color: MeiBlue.v500, onTap: () => _downloadVideo(_resultUrl!))),
                   ],
                 ],
               ),
@@ -575,22 +546,19 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
 
   Widget _downloadedCard(ThemeData theme, ColorScheme cs) {
     return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: Colors.green.withValues(alpha: 0.4))),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(MeiSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Icon(Icons.check_circle, color: Colors.green[700], size: 20),
-                const SizedBox(width: 8),
-                Text('下载完成', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.green[700], fontSize: 15)),
-              ],
+            _statusBadge(
+              icon: Icons.check_circle,
+              label: '下载完成',
+              color: MeiSemantic.success,
+              bgColor: MeiSemantic.successLight,
             ),
             if (_videoInitialized && _videoController != null) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: MeiSpacing.md),
               GestureDetector(
                 onTap: () {
                   if (_videoController!.value.isPlaying) {
@@ -601,7 +569,7 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
                   setState(() {});
                 },
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: MeiRadius.md,
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
@@ -614,12 +582,12 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
                           width: 56,
                           height: 56,
                           decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.5),
+                            color: MeiNeutral.v900.withValues(alpha: 0.5),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
                             _videoController!.value.isCompleted ? Icons.replay : Icons.play_arrow,
-                            color: Colors.white,
+                            color: MeiLight.textInverse,
                             size: 36,
                           ),
                         ),
@@ -628,11 +596,11 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
                 ),
               ),
             ] else if (_videoThumbnail != null) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: MeiSpacing.md),
               GestureDetector(
                 onTap: () => _playVideoDirect(_downloadedFilePath!),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: MeiRadius.md,
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
@@ -641,7 +609,7 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
                         width: 56,
                         height: 56,
                         decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.5),
+                          color: MeiNeutral.v900.withValues(alpha: 0.5),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(Icons.play_arrow, color: Colors.white, size: 36),
@@ -652,27 +620,27 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
               ),
             ],
             if (_videoInitialized) ...[
-              const SizedBox(height: 8),
-              VideoProgressIndicator(_videoController!, allowScrubbing: true, colors: const VideoProgressColors(playedColor: Color(0xFF7C4DFF), bufferedColor: Color(0x337C4DFF), backgroundColor: Color(0x1A7C4DFF))),
-              const SizedBox(height: 8),
+              const SizedBox(height: MeiSpacing.sm),
+              VideoProgressIndicator(_videoController!, allowScrubbing: true, colors: const VideoProgressColors(playedColor: Color(0xFF6C5CE7), bufferedColor: Color(0x336C5CE7), backgroundColor: Color(0x1A6C5CE7))),
+              const SizedBox(height: MeiSpacing.sm),
               Row(
                 children: [0.5, 1.0, 1.5, 2.0].map((speed) {
                   final selected = _playbackSpeed == speed;
                   return Padding(
-                    padding: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsets.only(right: MeiSpacing.sm),
                     child: GestureDetector(
                       onTap: () {
                         _videoController!.setPlaybackSpeed(speed);
                         setState(() => _playbackSpeed = speed);
                       },
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: MeiSpacing.md, vertical: MeiSpacing.xs),
                         decoration: BoxDecoration(
-                          color: selected ? const Color(0xFF7C4DFF) : Colors.transparent,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: selected ? const Color(0xFF7C4DFF) : Colors.grey.shade400),
+                          color: selected ? MeiPrimary.v500 : Colors.transparent,
+                          borderRadius: MeiRadius.md,
+                          border: Border.all(color: selected ? MeiPrimary.v500 : MeiNeutral.v400),
                         ),
-                        child: Text('${speed}x', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: selected ? Colors.white : Colors.grey.shade600)),
+                        child: Text('${speed}x', style: MeiTextStyle.xs.copyWith(fontWeight: MeiFontWeight.semibold, color: selected ? MeiLight.textInverse : MeiNeutral.v500)),
                       ),
                     ),
                   );
@@ -680,30 +648,30 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
               ),
             ],
             if (_showLink && _resultUrl != null) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: MeiSpacing.md),
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(MeiSpacing.md),
                 decoration: BoxDecoration(
                   color: cs.surfaceContainerHighest.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: MeiRadius.md,
                 ),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxHeight: 80),
                   child: SingleChildScrollView(
-                    child: SelectableText(_resultUrl!, style: const TextStyle(fontSize: 13, height: 1.4)),
+                    child: SelectableText(_resultUrl!, style: MeiTextStyle.sm.copyWith(height: 1.4)),
                   ),
                 ),
               ),
             ],
-            const SizedBox(height: 16),
+            const SizedBox(height: MeiSpacing.lg),
             Row(
               children: [
                 Expanded(child: _actionBtn(icon: Icons.share, label: '分享', color: cs.primary, onTap: _shareVideo)),
-                const SizedBox(width: 8),
-                Expanded(child: _actionBtn(icon: Icons.play_arrow, label: '播放', color: Colors.teal, onTap: () => _playVideo(_downloadedFilePath!))),
+                const SizedBox(width: MeiSpacing.sm),
+                Expanded(child: _actionBtn(icon: Icons.play_arrow, label: '播放', color: MeiBlue.v500, onTap: () => _playVideo(_downloadedFilePath!))),
                 if (_showLink) ...[
-                  const SizedBox(width: 8),
-                  Expanded(child: _actionBtn(icon: Icons.copy, label: '复制', color: Colors.blueGrey, onTap: _copyLink)),
+                  const SizedBox(width: MeiSpacing.sm),
+                  Expanded(child: _actionBtn(icon: Icons.copy, label: '复制', color: MeiPurple.v500, onTap: _copyLink)),
                 ],
               ],
             ),
@@ -715,39 +683,60 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
 
   Widget _failedCard(ThemeData theme, ColorScheme cs) {
     return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: cs.error.withValues(alpha: 0.3))),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(MeiSpacing.lg),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Icon(Icons.error_outline, color: cs.error, size: 20),
-                const SizedBox(width: 8),
-                Text('处理失败', style: TextStyle(fontWeight: FontWeight.w600, color: cs.error, fontSize: 15)),
-              ],
+            _statusBadge(
+              icon: Icons.error_outline,
+              label: '处理失败',
+              color: MeiSemantic.error,
+              bgColor: MeiSemantic.errorLight,
             ),
             if (_resultUrl != null && _showLink) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: MeiSpacing.md),
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(MeiSpacing.md),
                 decoration: BoxDecoration(
                   color: cs.surfaceContainerHighest.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: MeiRadius.md,
                 ),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxHeight: 80),
                   child: SingleChildScrollView(
-                    child: SelectableText(_resultUrl!, style: const TextStyle(fontSize: 13, height: 1.4)),
+                    child: SelectableText(_resultUrl!, style: MeiTextStyle.sm.copyWith(height: 1.4)),
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: MeiSpacing.md),
               _actionBtn(icon: Icons.copy, label: '复制链接', color: cs.primary, onTap: _copyLink),
             ],
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _statusBadge({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required Color bgColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: MeiSpacing.sm, vertical: MeiSpacing.xs),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: MeiRadius.md,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: MeiSpacing.xs),
+          Text(label, style: MeiTextStyle.sm.copyWith(fontWeight: MeiFontWeight.semibold, color: color)),
+        ],
       ),
     );
   }
@@ -762,18 +751,18 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
       width: double.infinity,
       child: Material(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: MeiRadius.md,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: MeiRadius.md,
           child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 12),
+            padding: const EdgeInsets.symmetric(vertical: MeiSpacing.md),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(icon, size: 20, color: color),
-                const SizedBox(width: 6),
-                Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w500)),
+                const SizedBox(width: MeiSpacing.unit1_5),
+                Text(label, style: TextStyle(color: color, fontWeight: MeiFontWeight.medium)),
               ],
             ),
           ),
