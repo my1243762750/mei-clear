@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'theme/mei_theme.dart';
-import 'screens/video_extractor_screen.dart';
+import 'home_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,7 +32,7 @@ class ClearVideoApp extends StatelessWidget {
       theme: MeiTheme.light,
       darkTheme: MeiTheme.dark,
       themeMode: ThemeMode.system,
-      home: const VideoExtractorScreen(),
+      home: const HomeScreen(),
     );
   }
 }

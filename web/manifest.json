@@ -1,11 +1,11 @@
 {
-    "name": "flutter_ai",
-    "short_name": "flutter_ai",
+    "name": "清影",
+    "short_name": "清影",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "清影 - 短视频无水印提取工具",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

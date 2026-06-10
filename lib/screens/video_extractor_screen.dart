@@ -14,6 +14,8 @@ import 'package:clear_video/theme/mei_colors.dart';
 import 'package:clear_video/theme/mei_spacing.dart';
 import 'package:clear_video/theme/mei_radius.dart';
 import 'package:clear_video/theme/mei_typography.dart';
+import 'package:clear_video/theme/mei_shadows.dart';
+import 'package:clear_video/theme/mei_components.dart';
 import 'package:clear_video/utils/video_utils.dart';
 import 'privacy_policy_screen.dart';
 
@@ -27,9 +29,10 @@ class VideoExtractorScreen extends StatefulWidget {
   State<VideoExtractorScreen> createState() => _VideoExtractorScreenState();
 }
 
-class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
+class _VideoExtractorScreenState extends State<VideoExtractorScreen> with WidgetsBindingObserver {
   final TextEditingController _inputController = TextEditingController();
   final FocusNode _inputFocus = FocusNode();
+  String? _lastClipboardData;
   String? _resultUrl;
   String? _downloadedFilePath;
   Uint8List? _videoThumbnail;
@@ -326,11 +329,147 @@ class _VideoExtractorScreenState extends State<VideoExtractorScreen> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // 启动时检查剪贴板
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkClipboard());
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _inputController.dispose();
     _inputFocus.dispose();
     _disposeVideoController();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _checkClipboard();
+    }
+  }
+
+  Future<void> _checkClipboard() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = data?.text?.trim();
+
+    if (text == null || text.isEmpty || text == _lastClipboardData) return;
+    
+    // 简单的链接识别逻辑 (支持常见短视频平台链接特征)
+    final hasLink = text.contains('v.douyin.com') || 
+                   text.contains('douyin.com') || 
+                   text.contains('kuaishou.com') ||
+                   text.contains('http');
+
+    if (hasLink) {
+      _lastClipboardData = text;
+      if (!mounted) return;
+      
+      _showClipboardPrompt(text);
+    }
+  }
+
+  void _showClipboardPrompt(String link) {
+    // 简单的文案清洗：只保留可能的标题部分或纯链接
+    String displayLink = link;
+    if (link.contains('【') && link.contains('】')) {
+      final startIndex = link.indexOf('【');
+      final endIndex = link.lastIndexOf('https://');
+      if (endIndex > startIndex) {
+        displayLink = link.substring(startIndex, endIndex).trim();
+      }
+    }
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) => Container(
+        padding: EdgeInsets.fromLTRB(
+          MeiSpacing.xl,
+          MeiSpacing.md,
+          MeiSpacing.xl,
+          MediaQuery.of(ctx).padding.bottom + MeiSpacing.xl, // 增加底部安全距离
+        ),
+        decoration: BoxDecoration(
+          color: Theme.of(ctx).cardColor,
+          borderRadius: MeiRadius.only(topLeft: 28, topRight: 28),
+          boxShadow: MeiShadow.xl,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // 更明显的 Handle
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: MeiNeutral.v300,
+                borderRadius: MeiRadius.full,
+              ),
+            ),
+            const SizedBox(height: MeiSpacing.xl),
+            // 缩小图标以节省空间
+            const Icon(Icons.content_paste_search_rounded, size: 40, color: MeiPrimary.v500),
+            const SizedBox(height: MeiSpacing.md),
+            Text('检测到视频链接', style: MeiTextStyle.h4),
+            const SizedBox(height: MeiSpacing.xs),
+            Text(
+              '是否立即解析剪贴板内容？',
+              style: MeiTextStyle.sm.copyWith(color: MeiNeutral.v500),
+            ),
+            const SizedBox(height: MeiSpacing.lg),
+            // 精简后的预览框
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(MeiSpacing.md),
+              decoration: BoxDecoration(
+                color: MeiNeutral.v50,
+                borderRadius: MeiRadius.lg,
+                border: Border.all(color: MeiNeutral.v100),
+              ),
+              child: Text(
+                displayLink,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: MeiTextStyle.sm.copyWith(
+                  color: MeiNeutral.v700,
+                  fontWeight: MeiFontWeight.medium,
+                ),
+              ),
+            ),
+            const SizedBox(height: MeiSpacing.xl),
+            Row(
+              children: [
+                Expanded(
+                  child: MeiButton(
+                    label: '忽略',
+                    isPrimary: false,
+                    color: MeiNeutral.v500,
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
+                ),
+                const SizedBox(width: MeiSpacing.md),
+                Expanded(
+                  child: MeiButton(
+                    label: '立即解析',
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _inputController.text = link;
+                      _extractVideo();
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
