@@ -4,10 +4,10 @@ import 'package:image_picker/image_picker.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:clear_video/theme/mei_colors.dart';
-import 'package:clear_video/theme/mei_spacing.dart';
-import 'package:clear_video/theme/mei_radius.dart';
-import 'package:clear_video/theme/mei_typography.dart';
+import 'package:mei_clear/theme/mei_colors.dart';
+import 'package:mei_clear/theme/mei_spacing.dart';
+import 'package:mei_clear/theme/mei_radius.dart';
+import 'package:mei_clear/theme/mei_typography.dart';
 
 class CompressPage extends StatefulWidget {
   const CompressPage({super.key});

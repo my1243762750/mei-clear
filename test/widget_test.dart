@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:clear_video/main.dart';
+import 'package:mei_clear/main.dart';
 
 void main() {
   testWidgets('App launches and shows title', (WidgetTester tester) async {

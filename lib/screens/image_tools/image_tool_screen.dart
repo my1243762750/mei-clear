@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:clear_video/theme/mei_colors.dart';
-import 'package:clear_video/theme/mei_spacing.dart';
-import 'package:clear_video/theme/mei_radius.dart';
-import 'package:clear_video/theme/mei_typography.dart';
+import 'package:mei_clear/theme/mei_colors.dart';
+import 'package:mei_clear/theme/mei_spacing.dart';
+import 'package:mei_clear/theme/mei_radius.dart';
+import 'package:mei_clear/theme/mei_typography.dart';
 import 'compress_page.dart';
 import 'crop_page.dart';
 import 'id_photo_page.dart';

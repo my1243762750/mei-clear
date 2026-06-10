@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:clear_video/theme/mei_colors.dart';
-import 'package:clear_video/theme/mei_spacing.dart';
-import 'package:clear_video/theme/mei_typography.dart';
+import 'package:mei_clear/theme/mei_colors.dart';
+import 'package:mei_clear/theme/mei_spacing.dart';
+import 'package:mei_clear/theme/mei_typography.dart';
 
 class PrivacyPolicyScreen extends StatelessWidget {
   const PrivacyPolicyScreen({super.key});

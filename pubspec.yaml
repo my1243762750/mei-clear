@@ -1,4 +1,4 @@
-name: clear_video
+name: mei_clear
 description: 清影 - 短视频无水印提取工具
 publish_to: 'none'
 version: 1.0.0+1

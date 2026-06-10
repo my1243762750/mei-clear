@@ -5,10 +5,10 @@ import 'package:image_picker/image_picker.dart';
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:clear_video/theme/mei_colors.dart';
-import 'package:clear_video/theme/mei_spacing.dart';
-import 'package:clear_video/theme/mei_radius.dart';
-import 'package:clear_video/theme/mei_typography.dart';
+import 'package:mei_clear/theme/mei_colors.dart';
+import 'package:mei_clear/theme/mei_spacing.dart';
+import 'package:mei_clear/theme/mei_radius.dart';
+import 'package:mei_clear/theme/mei_typography.dart';
 
 class CropPage extends StatefulWidget {
   const CropPage({super.key});

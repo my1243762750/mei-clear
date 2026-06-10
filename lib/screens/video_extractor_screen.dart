@@ -10,13 +10,13 @@ import 'package:gal/gal.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
 import 'package:video_player/video_player.dart';
 
-import 'package:clear_video/theme/mei_colors.dart';
-import 'package:clear_video/theme/mei_spacing.dart';
-import 'package:clear_video/theme/mei_radius.dart';
-import 'package:clear_video/theme/mei_typography.dart';
-import 'package:clear_video/theme/mei_shadows.dart';
-import 'package:clear_video/theme/mei_components.dart';
-import 'package:clear_video/utils/video_utils.dart';
+import 'package:mei_clear/theme/mei_colors.dart';
+import 'package:mei_clear/theme/mei_spacing.dart';
+import 'package:mei_clear/theme/mei_radius.dart';
+import 'package:mei_clear/theme/mei_typography.dart';
+import 'package:mei_clear/theme/mei_shadows.dart';
+import 'package:mei_clear/theme/mei_components.dart';
+import 'package:mei_clear/utils/video_utils.dart';
 import 'privacy_policy_screen.dart';
 
 enum VidStatus { idle, extracting, extracted, downloading, downloaded, failed }
