@@ -71,7 +71,7 @@ class _CompressPageState extends State<CompressPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('图片压缩')),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(MeiSpacing.lg),
+        padding: const EdgeInsets.fromLTRB(MeiSpacing.lg, MeiSpacing.lg, MeiSpacing.lg, 60),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

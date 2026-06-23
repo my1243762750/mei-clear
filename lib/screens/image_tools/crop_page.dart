@@ -99,7 +99,7 @@ class _CropPageState extends State<CropPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('图片裁剪')),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(MeiSpacing.lg),
+        padding: const EdgeInsets.fromLTRB(MeiSpacing.lg, MeiSpacing.lg, MeiSpacing.lg, 60),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
