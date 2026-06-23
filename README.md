@@ -1,19 +1,70 @@
-# Flutter AI
+# 🎥 清影 (Mei Clear)
 
-A Flutter AI project.
+基于 Flutter 构建的多功能工具箱，集成**短视频无水印提取**与**图片工具箱**（压缩、裁剪、AI 证件照），旨在为用户提供轻量、高效、极简的日常多媒体处理体验。
 
-## Getting Started
+## 📱 界面预览
 
-This project uses FVM for Flutter version management.
+| 短视频提取 | 图片工具箱 | AI 证件照 |
+| :---: | :---: | :---: |
+| <img src="assets/screenshots/video_extractor.png" width="260" /> | <img src="assets/screenshots/image_toolbox.png" width="260" /> | <img src="assets/screenshots/id_photo.png" width="260" /> |
 
-### Setup
+---
 
-1. Install dependencies:
+## 🌟 功能特性
+
+### 1. 🎥 短视频无水印提取
+* **一键提取**：支持抖音等主流短视频平台链接。
+* **无水印解析**：输入分享链接，一键解析出高清无水印视频。
+* **快速下载/播放**：支持应用内在线预览，并可直接保存至系统相册或进行社交分享。
+
+### 2. 🖼️ 图片工具箱
+* **📉 图片压缩**：
+  * 支持自定义压缩质量与尺寸大小。
+  * 在尽可能保留画质的前提下，大幅缩减文件体积，便于分享与传输。
+* **✂️ 图片裁剪**：
+  * **矩形裁剪**：支持拖拽框选、顺时针旋转、锁定长宽比以及多种常用比例预设（1:1、3:2、4:3、16:9 等）。
+  * **圆形裁剪**：一键切出圆形图片。底层采用透明度处理算法，将超出圆形部分的像素自动设为完全透明，并导出为标准的 **PNG** 格式。
+  * **便捷操作**：支持一键重置回初始状态、直接保存到系统相册、调用系统分享。
+* **🆔 可立图 AI 证件照**：
+  * **一键背景替换**：提供白色、红色、蓝色、灰色等多种常用纯色及精美渐变色背景。
+  * **标准尺寸规格**：支持一键调整为各类标准证件照尺寸。
+  * **双格式输出**：支持导出为主流的 JPG 格式或支持透明度的 PNG 格式。
+
+---
+
+## 🛠️ 开发与运行环境
+
+本工程使用 **FVM** 进行 Flutter 版本管理，以确保不同开发环境下的 Flutter 版本一致。
+
+### ⚙️ 环境依赖
+* **Flutter SDK**: `^3.0.0` (推荐使用 FVM 管理)
+* **Dart SDK**: `SDK >= 3.0.0 < 4.0.0`
+
+### 🚀 快速启动
+
+1. **获取项目依赖**
    ```bash
    fvm flutter pub get
    ```
 
-2. Run the app:
+2. **运行项目**
    ```bash
    fvm flutter run
    ```
+
+---
+
+## 📦 核心依赖库说明
+
+* [image_cropper](https://pub.dev/packages/image_cropper)：封装了原生的 `uCrop` (Android) 和 `TOCropViewController` (iOS)，提供了高性能、交互流畅的图片裁剪界面。
+* [image](https://pub.dev/packages/image)：用于在 Dart 层进行像素级的图像解码、格式转换（RGB $\rightarrow$ RGBA）以及圆形抠图的二次处理。
+* [gal](https://pub.dev/packages/gal)：提供高性能的图片与视频保存至系统相册的能力。
+* [share_plus](https://pub.dev/packages/share_plus)：跨平台的系统级内容分享工具。
+
+---
+
+## 💡 技术亮点：关于圆形裁剪输出的体积
+
+由于圆形裁剪需要将原图圆圈外部的四个角做成**完全透明**，而常用的 JPEG 格式是不支持透明通道的：
+1. **格式转换**：代码中会自动将图片转换为具有 4 通道的 RGBA 模式，并将外部像素设为透明，最后导出为 **PNG 格式**。
+2. **体积问题**：PNG 采用**无损压缩**算法，相较于原图 JPEG 的**有损压缩**，PNG 能完美保真，但文件体积通常会显著大于原 JPEG 图，这属于正常的技术特性。
